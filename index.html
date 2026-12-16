@@ -2,6 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="12;url=https://yuri3zsjvok6xz5ilq5oeusewa.srv.us">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚽%3C/text%3E%3C/svg%3E">
 <title>FC Paradis</title>
 <style>
@@ -76,18 +77,45 @@ a:hover,button:hover{background:#223049}
       });
   }
   function alive(target, cb) {
+    var probe = target.replace(/\/nouveautes$/, "") + "/healthz?ts=" + Date.now();
+    var finished = false;
+    var fallbackStarted = false;
+    function finish(ok) {
+      if (finished) return;
+      finished = true;
+      cb(ok);
+    }
+    function startFallback() {
+      if (finished || fallbackStarted) return;
+      fallbackStarted = true;
+      var ctl2 = new AbortController();
+      var timer2 = setTimeout(function () {
+        try { ctl2.abort(); } catch (_) {}
+        finish(false);
+      }, 5000);
+      fetch(probe, { mode: "no-cors", cache: "no-store", signal: ctl2.signal })
+        .then(function () { clearTimeout(timer2); finish(true); })
+        .catch(function () { clearTimeout(timer2); finish(false); });
+    }
     var ctl = new AbortController();
     var timer = setTimeout(function () {
       try { ctl.abort(); } catch (_) {}
-      cb(false);
+      startFallback();
     }, 5000);
-    fetch(target.replace(/\/nouveautes$/, "") + "/healthz?ts=" + Date.now(), {
+    fetch(probe, {
       mode: "cors",
       cache: "no-store",
       signal: ctl.signal
     })
-      .then(function (r) { clearTimeout(timer); cb(r.ok); })
-      .catch(function () { clearTimeout(timer); cb(false); });
+      .then(function (r) {
+        clearTimeout(timer);
+        if (r.ok) finish(true);
+        else startFallback();
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        startFallback();
+      });
   }
   function go(target) {
     if (link) link.href = target;
