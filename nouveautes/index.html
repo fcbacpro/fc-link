@@ -23,7 +23,7 @@ a:hover,button:hover{background:#223049}
 <p id="status"><span class="spinner" aria-hidden="true"></span>Connexion en cours…</p>
 <p class="hint">Le lien se met à jour tout seul quand le tunnel change. Aucune action nécessaire.</p>
 <div class="links">
-<a id="tunnel-link" href="https://sfxnh-2a01-e0a-c22-def0-f405-508d-b12f-c760.run.pinggy-free.link/nouveautes">Ouvrir FC Paradis</a>
+<a id="tunnel-link" href="https://f1c04584adbc0d.app.lhr.life/nouveautes">Ouvrir FC Paradis</a>
 <button type="button" id="retry">Réessayer</button>
 </div>
 <noscript><p>Active JavaScript ou utilise le bouton ci-dessus.</p></noscript>
@@ -31,7 +31,7 @@ a:hover,button:hover{background:#223049}
 <script>
 (function () {
   var SUFFIX = "/nouveautes";
-  var FALLBACK = "https://sfxnh-2a01-e0a-c22-def0-f405-508d-b12f-c760.run.pinggy-free.link" + SUFFIX;
+  var FALLBACK = "https://f1c04584adbc0d.app.lhr.life" + SUFFIX;
   var LATEST = "../latest.json";
   var status = document.getElementById("status");
   var link = document.getElementById("tunnel-link");
@@ -40,7 +40,7 @@ a:hover,button:hover{background:#223049}
   var busy = false;
 
   function valid(value) {
-    return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|free\.pinggy\.net|run\.pinggy-free\.link)$/.test(value);
+    return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|app\.lhr\.life|lhr\.life)$/.test(value);
   }
   function setStatus(text, spin) {
     status.textContent = "";
