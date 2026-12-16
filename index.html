@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="12;url=https://yuri3zsjvok6xz5ilq5oeusewa.srv.us">
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚽%3C/text%3E%3C/svg%3E">
 <title>FC Paradis</title>
 <style>
@@ -15,6 +15,7 @@ p{margin:.6rem 0;color:#a9b4c7;line-height:1.5}
 .links{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.4rem}
 a,button{display:inline-block;padding:.7rem 1.1rem;border-radius:.7rem;background:#1b2333;color:#8fd0ff;text-decoration:none;border:1px solid #2b3850;font:inherit;cursor:pointer}
 a:hover,button:hover{background:#223049}
+[hidden]{display:none!important}
 .spinner{width:1.2rem;height:1.2rem;border:2px solid #2b3850;border-top-color:#8fd0ff;border-radius:50%;display:inline-block;vertical-align:-.2rem;margin-right:.5rem;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
@@ -24,7 +25,7 @@ a:hover,button:hover{background:#223049}
 <p id="status"><span class="spinner" aria-hidden="true"></span>Connexion en cours…</p>
 <p class="hint">Le lien se met à jour tout seul quand le tunnel change. Aucune action nécessaire.</p>
 <div class="links">
-<a id="tunnel-link" href="https://yuri3zsjvok6xz5ilq5oeusewa.srv.us">Ouvrir FC Paradis</a>
+<a id="tunnel-link" href="" hidden>Ouvrir FC Paradis</a>
 <button type="button" id="retry">Réessayer</button>
 </div>
 <noscript><p>Active JavaScript ou utilise le bouton ci-dessus.</p></noscript>
@@ -32,7 +33,7 @@ a:hover,button:hover{background:#223049}
 <script>
 (function () {
   var SUFFIX = "";
-  var FALLBACK = "https://yuri3zsjvok6xz5ilq5oeusewa.srv.us" + SUFFIX;
+  var FALLBACK = "";
   var LATEST = "latest.json";
   var status = document.getElementById("status");
   var link = document.getElementById("tunnel-link");
@@ -41,7 +42,7 @@ a:hover,button:hover{background:#223049}
   var busy = false;
 
   function valid(value) {
-    return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|srv\.us)$/.test(value);
+    return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(value);
   }
   function setStatus(text, spin) {
     status.textContent = "";
@@ -58,7 +59,7 @@ a:hover,button:hover{background:#223049}
     var timer = setTimeout(function () {
       if (done) return;
       done = true;
-      cb(FALLBACK);
+      cb(FALLBACK ? FALLBACK + SUFFIX : "");
     }, 3000);
     fetch(LATEST + "?ts=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -66,14 +67,14 @@ a:hover,button:hover{background:#223049}
         if (done) return;
         done = true;
         clearTimeout(timer);
-        var tunnel = data && valid(data.tunnel) ? data.tunnel : FALLBACK.replace(/\/nouveautes$/, "");
-        cb(tunnel + SUFFIX);
+        if (data && valid(data.tunnel)) cb(data.tunnel + SUFFIX);
+        else cb(FALLBACK ? FALLBACK + SUFFIX : "");
       })
       .catch(function () {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        cb(FALLBACK);
+        cb(FALLBACK ? FALLBACK + SUFFIX : "");
       });
   }
   function alive(target, cb) {
@@ -118,7 +119,10 @@ a:hover,button:hover{background:#223049}
       });
   }
   function go(target) {
-    if (link) link.href = target;
+    if (link) {
+      link.href = target;
+      link.hidden = false;
+    }
     setStatus("Redirection en cours…", false);
     window.location.replace(target);
   }
@@ -128,7 +132,16 @@ a:hover,button:hover{background:#223049}
     attempts += 1;
     setStatus(attempts === 1 ? "Connexion en cours…" : "Nouvelle tentative…", true);
     latest(function (target) {
-      if (link) link.href = target;
+      if (!target || !valid(target.replace(/\/nouveautes$/, ""))) {
+        busy = false;
+        setStatus("Activation du tunnel Cloudflare en cours… Nouvel essai dans 5 secondes.", true);
+        setTimeout(attempt, 5000);
+        return;
+      }
+      if (link) {
+        link.href = target;
+        link.hidden = false;
+      }
       alive(target, function (ok) {
         busy = false;
         if (!ok) {
