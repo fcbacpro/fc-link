@@ -40,7 +40,7 @@ a:hover{background:#223049}
     return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(value);
   }
   var timer = setTimeout(function () { go(FALLBACK); }, 2500);
-  fetch("./latest.json?ts=" + Date.now(), { cache: "no-store" })
+  fetch("latest.json?ts=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       clearTimeout(timer);
