@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="8;url=https://classical-mitchell-chicago-kay.trycloudflare.com/nouveautes">
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚽%3C/text%3E%3C/svg%3E">
 <title>Nouveautés — FC Paradis</title>
 <style>
 :root{color-scheme:dark}
@@ -10,49 +10,117 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f111
 main{text-align:center;padding:2rem;max-width:34rem}
 h1{margin:0 0 .4rem;font-size:1.8rem;letter-spacing:.04em}
 p{margin:.6rem 0;color:#a9b4c7;line-height:1.5}
+.hint{font-size:.82rem;color:#7d8798}
 .links{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-top:1.4rem}
-a{display:inline-block;padding:.7rem 1.1rem;border-radius:.7rem;background:#1b2333;color:#8fd0ff;text-decoration:none;border:1px solid #2b3850}
-a:hover{background:#223049}
+a,button{display:inline-block;padding:.7rem 1.1rem;border-radius:.7rem;background:#1b2333;color:#8fd0ff;text-decoration:none;border:1px solid #2b3850;font:inherit;cursor:pointer}
+a:hover,button:hover{background:#223049}
 .spinner{width:1.2rem;height:1.2rem;border:2px solid #2b3850;border-top-color:#8fd0ff;border-radius:50%;display:inline-block;vertical-align:-.2rem;margin-right:.5rem;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
 </style></head>
 <body><main>
 <h1>Nouveautés — FC Paradis</h1>
 <p id="status"><span class="spinner" aria-hidden="true"></span>Connexion en cours…</p>
-<p>Si rien ne se passe, utilise le bouton ci-dessous. Le lien est mis à jour automatiquement quand le tunnel change.</p>
+<p class="hint">Le lien se met à jour tout seul quand le tunnel change. Aucune action nécessaire.</p>
 <div class="links">
-<a id="tunnel-link" href="https://classical-mitchell-chicago-kay.trycloudflare.com/nouveautes">Ouvrir FC Paradis</a>
-<a href="https://classical-mitchell-chicago-kay.trycloudflare.com/nouveautes">Nouveautés</a>
+<a id="tunnel-link" href="https://auditor-mag-profit-deleted.trycloudflare.com/nouveautes">Ouvrir FC Paradis</a>
+<button type="button" id="retry">Réessayer</button>
 </div>
+<noscript><p>Active JavaScript ou utilise le bouton ci-dessus.</p></noscript>
 </main>
 <script>
 (function () {
-  var FALLBACK = "https://classical-mitchell-chicago-kay.trycloudflare.com/nouveautes";
+  var SUFFIX = "/nouveautes";
+  var FALLBACK = "https://auditor-mag-profit-deleted.trycloudflare.com" + SUFFIX;
+  var LATEST = "../latest.json";
   var status = document.getElementById("status");
   var link = document.getElementById("tunnel-link");
-  var done = false;
-  function go(target) {
-    if (done) return;
-    done = true;
-    window.location.replace(target);
-  }
+  var retry = document.getElementById("retry");
+  var attempts = 0;
+  var busy = false;
+
   function valid(value) {
     return typeof value === "string" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(value);
   }
-  var timer = setTimeout(function () { go(FALLBACK); }, 2500);
-  fetch("../latest.json?ts=" + Date.now(), { cache: "no-store" })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (data) {
-      clearTimeout(timer);
-      var target = data && valid(data.tunnel) ? data.tunnel + "/nouveautes" : FALLBACK;
-      if (link) link.href = target;
-      status.textContent = "Redirection en cours…";
-      go(target);
+  function setStatus(text, spin) {
+    status.textContent = "";
+    if (spin) {
+      var dot = document.createElement("span");
+      dot.className = "spinner";
+      dot.setAttribute("aria-hidden", "true");
+      status.appendChild(dot);
+    }
+    status.appendChild(document.createTextNode(text));
+  }
+  function latest(cb) {
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      cb(FALLBACK);
+    }, 3000);
+    fetch(LATEST + "?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        var tunnel = data && valid(data.tunnel) ? data.tunnel : FALLBACK.replace(/\/nouveautes$/, "");
+        cb(tunnel + SUFFIX);
+      })
+      .catch(function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cb(FALLBACK);
+      });
+  }
+  function alive(target, cb) {
+    var ctl = new AbortController();
+    var timer = setTimeout(function () {
+      try { ctl.abort(); } catch (_) {}
+      cb(false);
+    }, 5000);
+    fetch(target.replace(/\/nouveautes$/, "") + "/healthz?ts=" + Date.now(), {
+      mode: "cors",
+      cache: "no-store",
+      signal: ctl.signal
     })
-    .catch(function () {
-      clearTimeout(timer);
-      go(FALLBACK);
+      .then(function (r) { clearTimeout(timer); cb(r.ok); })
+      .catch(function () { clearTimeout(timer); cb(false); });
+  }
+  function go(target) {
+    if (link) link.href = target;
+    setStatus("Redirection en cours…", false);
+    window.location.replace(target);
+  }
+  function attempt() {
+    if (busy) return;
+    busy = true;
+    attempts += 1;
+    setStatus(attempts === 1 ? "Connexion en cours…" : "Nouvelle tentative…", true);
+    latest(function (target) {
+      if (link) link.href = target;
+      alive(target, function (ok) {
+        busy = false;
+        if (!ok) {
+          setStatus("Le serveur démarre encore. Nouvel essai dans 5 secondes…", true);
+          setTimeout(attempt, 5000);
+          return;
+        }
+        go(target);
+      });
     });
+  }
+
+  if (retry) {
+    retry.addEventListener("click", function () {
+      attempts = 0;
+      setStatus("Connexion en cours…", true);
+      attempt();
+    });
+  }
+  attempt();
 })();
 </script>
 </body></html>
