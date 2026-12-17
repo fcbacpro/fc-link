@@ -2,6 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="description" content="Redirection vers FC Paradis, messagerie privée de la communauté.">
 <meta http-equiv="refresh" content="12;url=https://prayer-attachment-generic-engage.trycloudflare.com">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚽%3C/text%3E%3C/svg%3E">
 <title>FC Paradis</title>
@@ -22,7 +23,7 @@ a:hover,button:hover{background:#223049}
 </style></head>
 <body><main>
 <h1>FC Paradis</h1>
-<p id="status"><span class="spinner" aria-hidden="true"></span>Connexion en cours…</p>
+<p id="status" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>Connexion en cours…</p>
 <p class="hint">Le lien se met à jour tout seul quand le tunnel change. Aucune action nécessaire.</p>
 <div class="links">
 <a id="tunnel-link" href="https://prayer-attachment-generic-engage.trycloudflare.com">Ouvrir FC Paradis</a>
@@ -93,7 +94,7 @@ a:hover,button:hover{background:#223049}
       var timer2 = setTimeout(function () {
         try { ctl2.abort(); } catch (_) {}
         finish(false);
-      }, 5000);
+      }, 4000);
       fetch(probe, { mode: "no-cors", cache: "no-store", signal: ctl2.signal })
         .then(function () { clearTimeout(timer2); finish(true); })
         .catch(function () { clearTimeout(timer2); finish(false); });
@@ -102,7 +103,7 @@ a:hover,button:hover{background:#223049}
     var timer = setTimeout(function () {
       try { ctl.abort(); } catch (_) {}
       startFallback();
-    }, 5000);
+    }, 4000);
     fetch(probe, {
       mode: "cors",
       cache: "no-store",
@@ -126,8 +127,16 @@ a:hover,button:hover{background:#223049}
     setStatus("Redirection en cours…", false);
     window.location.replace(target);
   }
+  function scheduleRetry() {
+    setTimeout(attempt, 5000);
+  }
   function attempt() {
     if (busy) return;
+    if (navigator.onLine === false) {
+      setStatus("Pas de connexion Internet. Le lien réessaiera automatiquement.", true);
+      setTimeout(attempt, 10000);
+      return;
+    }
     busy = true;
     attempts += 1;
     setStatus(attempts === 1 ? "Connexion en cours…" : "Nouvelle tentative…", true);
@@ -135,7 +144,7 @@ a:hover,button:hover{background:#223049}
       if (!target || !valid(target.replace(/\/nouveautes$/, ""))) {
         busy = false;
         setStatus("Activation du tunnel Cloudflare en cours… Nouvel essai dans 5 secondes.", true);
-        setTimeout(attempt, 5000);
+        scheduleRetry();
         return;
       }
       if (link) {
@@ -145,8 +154,13 @@ a:hover,button:hover{background:#223049}
       alive(target, function (ok) {
         busy = false;
         if (!ok) {
-          setStatus("Le serveur démarre encore. Nouvel essai dans 5 secondes…", true);
-          setTimeout(attempt, 5000);
+          setStatus(
+            attempts >= 3
+              ? "Le tunnel redémarre peut-être. Nouvel essai dans 5 secondes…"
+              : "Le serveur démarre encore. Nouvel essai dans 5 secondes…",
+            true
+          );
+          scheduleRetry();
           return;
         }
         go(target);
@@ -154,6 +168,13 @@ a:hover,button:hover{background:#223049}
     });
   }
 
+  window.addEventListener("online", function () {
+    attempts = 0;
+    attempt();
+  });
+  window.addEventListener("offline", function () {
+    setStatus("Pas de connexion Internet. Le lien réessaiera automatiquement.", false);
+  });
   if (retry) {
     retry.addEventListener("click", function () {
       attempts = 0;
